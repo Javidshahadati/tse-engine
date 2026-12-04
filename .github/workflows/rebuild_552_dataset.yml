@@ -1,0 +1,54 @@
+name: Rebuild 552 Causal Dataset
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rebuild-552-dataset
+    paths:
+      - '.github/workflows/rebuild_552_dataset.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rebuild-552-dataset
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/cache@v4
+        with:
+          path: tse_552_rebuild/raw_cache
+          key: tse552-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            tse552-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: python -m pip install pandas numpy requests
+
+      - name: Build dataset
+        run: |
+          python data/rebuild_552/build_552_causal_dataset.py \
+            --universe data/rebuild_552/all_symbols.csv \
+            --out tse_552_rebuild \
+            --delay 0.55
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tse-552-rebuild-${{ github.run_number }}
+          path: tse_552_rebuild/
+          if-no-files-found: warn
+          retention-days: 14
