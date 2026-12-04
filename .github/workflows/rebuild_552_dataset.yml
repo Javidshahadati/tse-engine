@@ -7,6 +7,7 @@ on:
       - rebuild-552-dataset
     paths:
       - '.github/workflows/rebuild_552_dataset.yml'
+      - 'data/rebuild_552/**'
 
 permissions:
   contents: read
