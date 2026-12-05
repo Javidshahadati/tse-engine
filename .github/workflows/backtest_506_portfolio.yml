@@ -1,0 +1,80 @@
+name: Backtest 506 Three Horizons
+
+on:
+  push:
+    branches:
+      - rebuild-552-dataset
+    paths:
+      - ".github/workflows/backtest_506_portfolio.yml"
+      - "data/train_506/backtest_506_portfolio.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backtest-506-portfolio
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "2"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Checkout approved branch
+        uses: actions/checkout@v4
+        with:
+          ref: rebuild-552-dataset
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==2.2.6 pandas==3.1.2 gdown==5.2.0
+
+      - name: Download dataset from Google Drive
+        run: |
+          mkdir -p dataset
+          gdown --fuzzy "https://drive.google.com/file/d/1lI6Iv6zV90341AGGeNQsfAvPAdbxq5Kk/view?usp=sharing" -O dataset/features_causal_506_multi_v1.pkl
+          test -s dataset/features_causal_506_multi_v1.pkl
+          python -c "from pathlib import Path; p=Path('dataset/features_causal_506_multi_v1.pkl'); print('Dataset bytes:',p.stat().st_size); assert p.stat().st_size > 100_000_000"
+
+      - name: Generate predictions using approved training script
+        run: |
+          python -m pip install scikit-learn==1.6.1 joblib==1.4.2
+          python data/train_506/train_506_multi_targets.py \
+            --dataset dataset/features_causal_506_multi_v1.pkl \
+            --out training_506_output \
+            --max-iter 80 \
+            --test-fraction 0.20
+
+      - name: Run non-overlapping portfolio backtest
+        run: |
+          python data/train_506/backtest_506_portfolio.py \
+            --pred-dir training_506_output \
+            --out backtest_506_output \
+            --initial-capital 1000000000 \
+            --top-fraction 0.10 \
+            --cost-bps 0 50 100 150
+
+      - name: Upload backtest and prediction artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tse-506-portfolio-backtest
+          path: |
+            backtest_506_output/
+            training_506_output/metrics.json
+            training_506_output/target_validation.json
+            training_506_output/predictions_*_test.csv.gz
+          if-no-files-found: warn
+          retention-days: 30
