@@ -1,0 +1,64 @@
+name: Walk Forward 506 Portfolio V3
+
+on:
+  push:
+    branches:
+      - rebuild-552-dataset
+    paths:
+      - ".github/workflows/walkforward_506_v3.yml"
+      - "data/train_506/walkforward_506_v3.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: walkforward-506-v3
+  cancel-in-progress: false
+
+jobs:
+  walkforward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "2"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Checkout approved branch
+        uses: actions/checkout@v4
+        with:
+          ref: rebuild-552-dataset
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==2.2.6 pandas==3.1.2 scikit-learn==1.6.1 gdown==5.2.0
+      - name: Download validated dataset
+        run: |
+          mkdir -p dataset
+          gdown --fuzzy "https://drive.google.com/file/d/1lI6Iv6zV90341AGGeNQsfAvPAdbxq5Kk/view?usp=sharing" -O dataset/features_causal_506_multi_v1.pkl
+          test -s dataset/features_causal_506_multi_v1.pkl
+          python -c "from pathlib import Path; p=Path('dataset/features_causal_506_multi_v1.pkl'); print('Dataset bytes:',p.stat().st_size); assert p.stat().st_size > 100_000_000"
+      - name: Run annual expanding-window walk-forward
+        run: |
+          python data/train_506/walkforward_506_v3.py \
+            --dataset dataset/features_causal_506_multi_v1.pkl \
+            --out walkforward_506_v3_output \
+            --initial-years 10 \
+            --max-iter 80 \
+            --top-fraction 0.10 \
+            --initial-capital 1000000000 \
+            --cost-bps 0 50 100 150
+      - name: Upload walk-forward artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tse-506-walkforward-v3
+          path: walkforward_506_v3_output/
+          if-no-files-found: warn
+          retention-days: 30
