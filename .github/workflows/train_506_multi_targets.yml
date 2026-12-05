@@ -1,6 +1,12 @@
 name: Train 506 Dataset - Three Targets
 
 on:
+  push:
+    branches:
+      - rebuild-552-dataset
+    paths:
+      - ".github/workflows/train_506_multi_targets.yml"
+      - "data/train_506/train_506_multi_targets.py"
   workflow_dispatch:
 
 permissions:
@@ -14,6 +20,7 @@ jobs:
   train:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+
     env:
       OMP_NUM_THREADS: "2"
       OPENBLAS_NUM_THREADS: "1"
@@ -42,6 +49,7 @@ jobs:
           mkdir -p dataset
           gdown --fuzzy "https://drive.google.com/file/d/1lI6Iv6zV90341AGGeNQsfAvPAdbxq5Kk/view?usp=sharing" -O dataset/features_causal_506_multi_v1.pkl
           test -s dataset/features_causal_506_multi_v1.pkl
+
           python - <<'PY'
           from pathlib import Path
           p = Path("dataset/features_causal_506_multi_v1.pkl")
