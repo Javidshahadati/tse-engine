@@ -167,7 +167,7 @@ def train_one(df, features, h, out, iterations, fraction):
         "horizon_sessions": h,
         "train_rows": int(train_mask.sum()),
         "test_rows": int(test_mask.sum()),
-        "train_date_exclusive": train_end,
+        "train_date_exclusive": test_start,
         "test_date_start": test_start,
         "test_date_end": int(d[test_mask].max()),
         "purged_sessions": h,
