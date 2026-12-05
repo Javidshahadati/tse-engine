@@ -200,6 +200,43 @@ def train_one(df, features, h, out, iterations, fraction):
     elapsed = time.time() - started
     pred = model.predict(X_test)
 
+    # Train-only baselines; test labels are not used for fitting.
+    train_mean = float(np.mean(y_train))
+    baseline_mean = np.full(y_test.shape, train_mean, dtype=np.float64)
+
+    train_signs = np.sign(y_train).astype(np.int8)
+    sign_values, sign_counts = np.unique(
+        train_signs, return_counts=True
+    )
+    majority_direction = int(sign_values[np.argmax(sign_counts)])
+
+    baseline_direction = np.full(
+        y_test.shape, majority_direction, dtype=np.int8
+    )
+
+    model_directional_accuracy = float(
+        np.mean(np.sign(pred) == np.sign(y_test))
+    )
+    majority_directional_accuracy = float(
+        np.mean(baseline_direction == np.sign(y_test))
+    )
+
+    prediction_frame = df.loc[
+        test_mask, ["date", "symbol", "insCode"]
+    ].reset_index(drop=True).copy()
+
+    prediction_frame["actual_return"] = y_test
+    prediction_frame["predicted_return"] = pred
+    prediction_frame["baseline_mean_return"] = baseline_mean
+    prediction_frame["baseline_majority_direction"] = baseline_direction
+
+    prediction_path = out / f"predictions_{h}d_test.csv.gz"
+    prediction_frame.to_csv(
+        prediction_path,
+        index=False,
+        compression="gzip"
+    )
+
     metrics = {
         "horizon_sessions": h,
         "train_rows": int(train_mask.sum()),
@@ -213,9 +250,27 @@ def train_one(df, features, h, out, iterations, fraction):
         "mae": float(mean_absolute_error(y_test, pred)),
         "rmse": float(math.sqrt(mean_squared_error(y_test, pred))),
         "r2": float(r2_score(y_test, pred)),
-        "directional_accuracy": float(
-            np.mean(np.sign(pred) == np.sign(y_test))
+        "directional_accuracy": model_directional_accuracy,
+
+        "baseline_mean_return": train_mean,
+        "baseline_mean_mae": float(
+            mean_absolute_error(y_test, baseline_mean)
         ),
+        "baseline_mean_rmse": float(
+            math.sqrt(mean_squared_error(y_test, baseline_mean))
+        ),
+        "baseline_mean_r2": float(
+            r2_score(y_test, baseline_mean)
+        ),
+
+        "baseline_majority_direction": majority_direction,
+        "baseline_majority_directional_accuracy":
+            majority_directional_accuracy,
+
+        "directional_accuracy_delta_vs_majority":
+            model_directional_accuracy - majority_directional_accuracy,
+
+        "predictions_file": prediction_path.name,
         "target_unit": "gross return fraction; transaction costs excluded"
     }
 
@@ -233,7 +288,10 @@ def train_one(df, features, h, out, iterations, fraction):
         f"R2={metrics['r2']:.6f}"
     )
 
-    del X_train, X_test, y_train, y_test, pred, model
+    del (
+        X_train, X_test, y_train, y_test, pred, model,
+        baseline_mean, baseline_direction, prediction_frame
+    )
     gc.collect()
     return metrics
 
