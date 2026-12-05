@@ -123,16 +123,53 @@ def train_one(df, features, h, out, iterations, fraction):
         raise ValueError("Insufficient dates")
 
     test_start = int(dates[split])
-    train_end = int(dates[split - h])
-
     valid = bool_values(df[f"target_valid_{h}"])
     y = pd.to_numeric(
         df[f"target_{h}"], errors="coerce"
     ).to_numpy(dtype=np.float64)
     d = df["date"].to_numpy(dtype=np.int64)
 
-    train_mask = valid & np.isfinite(y) & (d < train_end)
-    test_mask = valid & np.isfinite(y) & (d >= test_start)
+    # Actual target-end date for each instrument.
+    target_end = (
+        df.groupby("insCode", sort=False, observed=True)["date"]
+        .shift(-h)
+        .to_numpy(dtype=np.float64)
+    )
+
+    target_end_before_test = (
+        np.isfinite(target_end) &
+        (target_end < test_start)
+    )
+
+    train_mask = (
+        valid &
+        np.isfinite(y) &
+        (d < test_start) &
+        target_end_before_test
+    )
+
+    test_mask = (
+        valid &
+        np.isfinite(y) &
+        (d >= test_start)
+    )
+
+    if not np.all(target_end[train_mask] < test_start):
+        raise ValueError(
+            "PURGE FAILURE: training target overlaps test period"
+        )
+
+    leaked = int(np.count_nonzero(
+        valid & np.isfinite(y) &
+        (d < test_start) &
+        np.isfinite(target_end) &
+        (target_end >= test_start)
+    ))
+
+    log(
+        f"[PURGE {h}] removed_cross_boundary={leaked:,} "
+        f"train={train_mask.sum():,} test={test_mask.sum():,}"
+    )
 
     if train_mask.sum() < 1000 or test_mask.sum() < 1000:
         raise ValueError("Insufficient train/test rows")
@@ -170,7 +207,8 @@ def train_one(df, features, h, out, iterations, fraction):
         "train_date_exclusive": test_start,
         "test_date_start": test_start,
         "test_date_end": int(d[test_mask].max()),
-        "purged_sessions": h,
+        "purge_method": "per_insCode_actual_target_end",
+        "removed_cross_boundary_rows": leaked,
         "fit_seconds": round(elapsed, 2),
         "mae": float(mean_absolute_error(y_test, pred)),
         "rmse": float(math.sqrt(mean_squared_error(y_test, pred))),
