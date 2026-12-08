@@ -54,6 +54,13 @@ jobs:
             --input-dir data/ohlc \
             --output-dir output
 
+      - name: Independent forensic audit
+        run: |
+          python scripts/audit_tse_dataset_v2.py \
+            --input-dir data/ohlc \
+            --db output/tse_dataset_v2.sqlite \
+            --output output/dataset_v2_forensic_audit.json
+
       - name: Upload dataset and audit report
         uses: actions/upload-artifact@v4
         with:
