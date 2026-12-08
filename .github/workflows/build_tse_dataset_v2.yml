@@ -1,0 +1,63 @@
+name: Build Independent TSE Dataset V2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tse-dataset-v2
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout requested branch
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install parser
+        run: |
+          python -m pip install --upgrade pip
+          pip install ijson
+
+      - name: Download verified OHLC release chunks
+        run: |
+          mkdir -p data/ohlc
+          BASE="https://github.com/Javidshahadati/tse-engine/releases/download/dataset-ohlc-20261123"
+          for NAME in \
+            ohlc_part_000_100.json.gz \
+            ohlc_part_100_200.json.gz \
+            ohlc_part_200_300.json.gz \
+            ohlc_part_300_400.json.gz \
+            ohlc_part_400_500.json.gz \
+            ohlc_part_500_606.json.gz
+          do
+            echo "Downloading $NAME"
+            curl --fail --location --retry 3 \
+              "$BASE/$NAME" \
+              -o "data/ohlc/$NAME"
+            gzip -t "data/ohlc/$NAME"
+          done
+
+      - name: Build independent SQLite dataset
+        run: |
+          python scripts/build_tse_dataset_v2.py \
+            --input-dir data/ohlc \
+            --output-dir output
+
+      - name: Upload dataset and audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: TSE-DATASET-V2
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
