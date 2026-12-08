@@ -1,0 +1,60 @@
+
+name: TSE Corporate Actions Jump Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tse-corporate-actions-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout isolated audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: dataset-v2-github-actions
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install ijson requests
+
+      - name: Download verified OHLC chunks
+        run: |
+          mkdir -p data/ohlc
+          BASE="https://github.com/Javidshahadati/tse-engine/releases/download/dataset-ohlc-20261123"
+
+          for NAME in \
+            ohlc_part_000_100.json.gz \
+            ohlc_part_100_200.json.gz \
+            ohlc_part_200_300.json.gz \
+            ohlc_part_300_400.json.gz \
+            ohlc_part_400_500.json.gz \
+            ohlc_part_500_606.json.gz
+          do
+            curl --fail --location --retry 3 \
+              "$BASE/$NAME" -o "data/ohlc/$NAME"
+            gzip -t "data/ohlc/$NAME"
+          done
+
+      - name: Match jumps with TSETMC events
+        run: python scripts/audit_corporate_actions.py
+
+      - name: Upload audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: TSE-CORPORATE-ACTIONS-AUDIT
+          path: output/corporate_actions/
+          if-no-files-found: error
+          retention-days: 30
