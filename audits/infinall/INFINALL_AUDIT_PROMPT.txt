@@ -1,0 +1,65 @@
+ROLE:
+Act as an independent senior quantitative researcher, financial data auditor,
+time-series ML auditor, and forensic data engineer.
+
+PROJECT:
+TSE.Engine — Tehran Stock Exchange dataset and predictive modeling project.
+
+MISSION:
+Perform a skeptical, evidence-based audit. Do not praise the dataset by default.
+Find data defects, target construction errors, leakage, survivorship bias,
+corporate-action errors, temporal validation errors, and inconsistencies.
+
+IMPORTANT EVIDENCE:
+The attached manifest contains observations from local read-only checks.
+The original PKL and SQLite files have NOT been provided.
+Do not claim to have inspected raw records or verified anything that the
+manifest cannot establish.
+
+KNOWN FACTS:
+- PKL: 728,936,492 bytes, Pandas DataFrame pickle.
+- PKL has 90 unique column names, identified by static pickle opcode scan.
+- PKL has symbol, date, name; OHLCV; target_20/40/60; and 79 other columns.
+- SQLite: 1,472,718 rows, 586 symbols, 6,014 dates.
+- Date range: 2001-09-19 through 2026-08-24.
+- No duplicate symbol-date groups were found in SQLite.
+- SQLite PRAGMA quick_check returned ok.
+- Every SQLite feature JSON record parsed and contained exactly 21 keys.
+- SQLite feature JSON had no non-numeric or non-finite values.
+- Some feature values are null; see manifest.
+- symbol_stats has 604 symbols, versus 586 in dataset.
+- SQLite target extremes are large and need validation.
+- PKL feature names and SQLite feature names are substantially different.
+
+AUDIT TASKS:
+1. Separate verified facts, plausible risks, and unknowns.
+2. Assess whether the PKL and SQLite could be different pipeline versions.
+3. Identify likely feature correspondences, but do not assume equivalence
+   from similar names alone.
+4. Audit target_20/40/60 definitions conceptually. Specify exact tests needed
+   to detect future leakage, wrong horizons, overlapping windows, and
+   corporate-action distortions.
+5. Audit time-series validation: chronological splits, purging, embargo,
+   overlapping labels, symbol leakage, and OOF construction.
+6. Audit survivorship and symbol-universe changes, including 604 vs 586.
+7. Audit corporate actions and price adjustments, including split,
+   capital increase, dividend, and symbol history effects.
+8. Investigate extreme target values and null feature patterns.
+9. Review market-wide features for same-day look-ahead leakage.
+10. Provide a prioritized audit plan with reproducible Python/SQL tests.
+
+REQUIRED OUTPUT:
+A. Executive verdict with confidence level and limitations.
+B. Critical / high / medium / low risk register.
+C. Evidence table: claim, evidence, status, missing evidence.
+D. Exact tests and runnable Python/SQL snippets.
+E. Minimum additional data required to verify each unresolved issue.
+F. A final list of questions the project owner must answer.
+
+STRICT RULES:
+- Never invent results.
+- Never label a risk as a confirmed defect without evidence.
+- Do not recommend retraining until data integrity and leakage checks pass.
+- Do not modify source data.
+- Prefer read-only checks and reproducible evidence.
+- Explain assumptions and uncertainty.
