@@ -1,0 +1,127 @@
+{
+  "audit": "TSE.Engine Read-Only Source Inspection",
+  "created": "2026-12-08T17:04:54.777888",
+  "read_only": true,
+  "files": {
+    "dataset": {
+      "path": "/storage/emulated/0/_tmp_causal_metrics/exp_v2/features_causal_586_mkt_liq.pkl",
+      "size_bytes": 728936492,
+      "size_mb": 695.17,
+      "modified": "2026-11-24T20:34:15.457656"
+    },
+    "database": {
+      "path": "/storage/emulated/0/Download/TSE_FINAL_READY/final_training.sqlite",
+      "size_bytes": 1215279104,
+      "size_mb": 1158.98,
+      "modified": "2026-11-23T23:12:51.468038"
+    }
+  },
+  "sqlite": {
+    "tables": [
+      {
+        "name": "dataset",
+        "create_sql": "CREATE TABLE dataset (\n symbol TEXT,\n date TEXT,\n features TEXT,\n target_20 REAL,\n target_40 REAL,\n target_60 REAL,\n PRIMARY KEY(symbol,date)\n)",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "symbol",
+            "type": "TEXT",
+            "not_null": 0,
+            "primary_key": 1
+          },
+          {
+            "cid": 1,
+            "name": "date",
+            "type": "TEXT",
+            "not_null": 0,
+            "primary_key": 2
+          },
+          {
+            "cid": 2,
+            "name": "features",
+            "type": "TEXT",
+            "not_null": 0,
+            "primary_key": 0
+          },
+          {
+            "cid": 3,
+            "name": "target_20",
+            "type": "REAL",
+            "not_null": 0,
+            "primary_key": 0
+          },
+          {
+            "cid": 4,
+            "name": "target_40",
+            "type": "REAL",
+            "not_null": 0,
+            "primary_key": 0
+          },
+          {
+            "cid": 5,
+            "name": "target_60",
+            "type": "REAL",
+            "not_null": 0,
+            "primary_key": 0
+          }
+        ]
+      },
+      {
+        "name": "symbol_stats",
+        "create_sql": "CREATE TABLE symbol_stats (\n symbol TEXT PRIMARY KEY,\n source_rows INTEGER,\n suspicious_jumps INTEGER,\n feature_rows INTEGER,\n labeled_20 INTEGER,\n labeled_40 INTEGER,\n labeled_60 INTEGER\n)",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "symbol",
+            "type": "TEXT",
+            "not_null": 0,
+            "primary_key": 1
+          },
+          {
+            "cid": 1,
+            "name": "source_rows",
+            "type": "INTEGER",
+            "not_null": 0,
+            "primary_key": 0
+          },
+          {
+            "cid": 2,
+            "name": "suspicious_jumps",
+            "type": "INTEGER",
+            "not_null": 0,
+            "primary_key": 0
+          },
+          {
+            "cid": 3,
+            "name": "feature_rows",
+            "type": "INTEGER",
+            "not_null": 0,
+            "primary_key": 0
+          },
+          {
+            "cid": 4,
+            "name": "labeled_20",
+            "type": "INTEGER",
+            "not_null": 0,
+            "primary_key": 0
+          },
+          {
+            "cid": 5,
+            "name": "labeled_40",
+            "type": "INTEGER",
+            "not_null": 0,
+            "primary_key": 0
+          },
+          {
+            "cid": 6,
+            "name": "labeled_60",
+            "type": "INTEGER",
+            "not_null": 0,
+            "primary_key": 0
+          }
+        ]
+      }
+    ],
+    "integrity": "ok"
+  }
+}
