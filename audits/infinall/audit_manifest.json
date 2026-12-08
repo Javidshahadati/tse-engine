@@ -1,0 +1,128 @@
+{
+  "project": "TSE.Engine",
+  "purpose": "Independent forensic audit of TSE datasets",
+  "created_at": "2026-12-08T17:54:37.509221",
+  "data_files": {
+    "pkl": {
+      "path": "features_causal_586_mkt_liq.pkl",
+      "size_bytes": 728936492,
+      "size_mb": 695.17,
+      "format": "Pandas DataFrame pickle",
+      "columns": 90,
+      "duplicate_column_names": 0,
+      "identifiers": [
+        "symbol",
+        "date",
+        "name"
+      ],
+      "targets": [
+        "target_20",
+        "target_40",
+        "target_60"
+      ],
+      "ohlcv": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ],
+      "derived_columns_count": 79,
+      "note": "Column names extracted from pickle opcodes; DataFrame not loaded."
+    },
+    "sqlite": {
+      "path": "final_training.sqlite",
+      "size_bytes": 1215279104,
+      "tables": [
+        "dataset",
+        "symbol_stats"
+      ],
+      "quick_check": "ok",
+      "dataset_rows": 1472718,
+      "symbols": 586,
+      "distinct_dates": 6014,
+      "first_date": "20010919",
+      "last_date": "20260824",
+      "duplicate_symbol_date_groups": 0,
+      "feature_json_count": 21
+    }
+  },
+  "sqlite_targets": {
+    "target_20": {
+      "null": 0,
+      "min": -0.7397141373490848,
+      "max": 5.550144713054377,
+      "mean": 0.034736875828766375
+    },
+    "target_40": {
+      "null": 32385,
+      "min": -0.7930613723091381,
+      "max": 8.098267054581033,
+      "mean": 0.0788905416952958
+    },
+    "target_60": {
+      "null": 63574,
+      "min": -0.811544740028847,
+      "max": 13.902530000024242,
+      "mean": 0.12687681348227614
+    }
+  },
+  "sqlite_feature_scan": {
+    "records_scanned": 1472718,
+    "json_errors": 0,
+    "records_with_exactly_21_features": 1472718,
+    "non_numeric_values": 0,
+    "non_finite_values": 0,
+    "null_feature_values": {
+      "volume_ratio_5": 190501,
+      "volume_ratio_20": 117852,
+      "vol_20": 97666,
+      "vol_60": 97666
+    }
+  },
+  "symbol_stats": {
+    "symbols": 604,
+    "source_rows": 1615431,
+    "suspicious_jumps": 2171,
+    "feature_rows": 1472718,
+    "symbols_in_stats_but_not_dataset": 18
+  },
+  "sqlite_features": [
+    "ret_1",
+    "ret_5",
+    "ret_10",
+    "ret_20",
+    "ret_40",
+    "ret_60",
+    "sma_dist_5",
+    "sma_dist_10",
+    "sma_dist_20",
+    "sma_dist_40",
+    "sma_dist_60",
+    "sma_dist_120",
+    "vol_20",
+    "vol_60",
+    "rsi14",
+    "range_pct",
+    "body_pct",
+    "upper_wick_pct",
+    "lower_wick_pct",
+    "volume_ratio_5",
+    "volume_ratio_20"
+  ],
+  "known_concerns": [
+    "PKL has 90 columns while SQLite stores 21 JSON features.",
+    "Feature definitions and equivalence between the two datasets are unverified.",
+    "SQLite symbol_stats has 604 symbols while dataset has 586.",
+    "Large positive target extremes require validation.",
+    "Null feature values require warm-up and missing-data analysis.",
+    "Corporate-action adjustment correctness is not yet established.",
+    "Temporal leakage and target construction have not yet been independently verified."
+  ],
+  "limitations": [
+    "PKL DataFrame was not loaded because only 0.43 GB RAM was available.",
+    "PKL column names were extracted by scanning pickle opcodes, not by unpickling.",
+    "SQLite feature scan was performed across all 1,472,718 records.",
+    "No claim of model validity or invalidity is made from these checks alone."
+  ]
+}
